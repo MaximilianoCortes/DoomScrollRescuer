@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">DoomScrollRescuer</string>
+    <string name="accessibility_service_description">Servicio para bloquear Reels y Shorts</string>
+</resources>

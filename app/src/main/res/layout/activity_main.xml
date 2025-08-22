@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:tools="http://schemas.android.com/tools"
+              android:id="@+id/root_layout"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:fitsSystemWindows="true"
+              android:paddingLeft="24dp"
+              android:paddingRight="24dp"
+              tools:context=".ui.MainActivity">
+
+    <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Bloquear contenido en:"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="24dp"/>
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/switch_instagram"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Instagram Reels"
+            android:textSize="18sp"
+            android:padding="16dp"/>
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/switch_youtube"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="YouTube Shorts"
+            android:textSize="18sp"
+            android:padding="16dp"/>
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/switch_tiktok"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="TikTok"
+            android:textSize="18sp"
+            android:padding="16dp"/>
+
+    <TextView
+            android:id="@+id/text_credit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="App developed by Maximiliano Cortés to help stop wasting time on content that ruins our attention."
+            android:textSize="14sp"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="12dp"/>
+
+    <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"/>
+
+    <Button
+            android:id="@+id/button_open_settings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Activar Servicio de Accesibilidad"
+            android:padding="16dp"/>
+
+</LinearLayout>
