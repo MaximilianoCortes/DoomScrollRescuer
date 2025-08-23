@@ -1,11 +1,11 @@
 name: Build and Upload AAB
 on:
   push:
-    branches: [ main ]  # Trigger the workflow on push events to the main branch
+    branches: [ main ]
 
 jobs:
   build:
-    runs-on: ubuntu-latest  # Specify the environment to run the job
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
@@ -19,37 +19,32 @@ jobs:
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
-        # 👇 Añade esta línea, reemplazando con el nombre de tu carpeta
-        working-directory: ./DoomscrollRescuer
 
       - name: Grant execute permission for increment_version script
         run: chmod +x increment_version.sh
-        # 👇 Añade esta línea también aquí
-        working-directory: ./DoomscrollRescuer
 
       - name: Increment version code and name
         run: ./increment_version.sh
-        # 👇 Y aquí
-        working-directory: ./DoomscrollRescuer
 
       - name: Decode Keystore
         run: echo "${{ secrets.APP_KEYSTORE }}" | base64 --decode > app/keystore.jks
-        # 👇 Y aquí
-        working-directory: ./DoomscrollRescuer
 
       - name: Build release AAB with signing
-        run: ./gradlew bundleRelease -Pandroid.injected.signing.store.file=app/keystore.jks ...
-        # 👇 Y aquí
-        working-directory: ./DoomscrollRescuer
-      
-      # ... (otros pasos como Decode Service Account)
+        run: |
+          ./gradlew bundleRelease \
+            -Pandroid.injected.signing.store.file=app/keystore.jks \
+            -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} \
+            -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} \
+            -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }}
+
+      - name: Decode Service Account JSON
+        run: echo "${{ secrets.SERVICE_ACCOUNT_KEY }}" | base64 --decode > service-account-key.json
 
       - name: Upload AAB to Google Play Store
         uses: r0adkll/upload-google-play@v1.0.0
         with:
-          service_account_json: ${{ secrets.SERVICE_ACCOUNT_KEY }}
+          service_account_json: service-account-key.json
           package_name: "com.mcortesdev.doomscrollrescuer"
-          # 👇 IMPORTANTE: Actualiza también la ruta del archivo AAB
-          aab_file_path: "./DoomscrollRescuer/app/build/outputs/bundle/release/app-release.bundle"
+          aab_file_path: "app/build/outputs/bundle/release/app-release.bundle"
           track: "internal"
           release_status: "draft"
