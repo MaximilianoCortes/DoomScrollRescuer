@@ -57,7 +57,8 @@ jobs:
             echo "gradlew not found. Downloading Gradle distribution declared in gradle/wrapper/gradle-wrapper.properties"
             DIST_FILE=gradle.zip
             # read distribution url from gradle-wrapper.properties (fallback to 8.13 if missing)
-            DIST_URL=$(grep distributionUrl gradle/wrapper/gradle-wrapper.properties | sed -E 's/.*=//') || true
+            # extract and sanitize distributionUrl (remove backslashes like "https\://" -> "https://")
+            DIST_URL=$(grep distributionUrl gradle/wrapper/gradle-wrapper.properties | sed -E 's/.*=//' | tr -d '\\') || true
             if [ -z "$DIST_URL" ]; then
               DIST_URL="https://services.gradle.org/distributions/gradle-8.13-bin.zip"
             fi
