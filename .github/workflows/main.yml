@@ -46,7 +46,8 @@ jobs:
           else
             echo "gradlew not found. Installing Gradle via apt-get and using system gradle as fallback."
             sudo apt-get update && sudo apt-get install -y gradle
-            gradle -p app bundleRelease \
+            # Run the task using the full project path to avoid 'task not found' errors
+            gradle :app:bundleRelease \
               -Pandroid.injected.signing.store.file=app/keystore.jks \
               -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} \
               -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} \
@@ -61,6 +62,6 @@ jobs:
         with:
           service_account_json: service-account-key.json
           package_name: "com.mcortesdev.doomscrollrescuer"
-          aab_file_path: "app/build/release/DoomscrollRelease.aab"
+          aab_file_path: "app/build/release/app-release.aab"
           track: "internal"
           release_status: "draft"
