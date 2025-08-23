@@ -73,6 +73,21 @@ jobs:
           # Export credentials path securely for subsequent steps
           echo "GOOGLE_APPLICATION_CREDENTIALS=service-account-key.json" >> $GITHUB_ENV
 
+      - name: List release files for debugging
+        run: |
+          echo "GITHUB_WORKSPACE=$GITHUB_WORKSPACE"
+          echo "PWD=$(pwd)"
+          echo "--- ls root ---"
+          ls -la || true
+          echo "--- ls app ---"
+          ls -la app || true
+          echo "--- ls app/release ---"
+          ls -la app/release || true
+          echo "--- ls app/build/outputs/bundle/release ---"
+          ls -la app/build/outputs/bundle/release || true
+          echo "--- find . for .aab/.apk files ---"
+          find . -type f \( -iname '*.aab' -o -iname '*.apk' \) -print -exec ls -lh {} \; || true
+
       - name: Upload AAB to Google Play (internal)
         uses: r0adkll/upload-google-play@v1
         with:
