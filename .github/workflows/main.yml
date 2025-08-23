@@ -17,6 +17,16 @@ jobs:
           java-version: '11'
           distribution: 'temurin'
 
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties','**/build.gradle*','**/settings.gradle*') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
       - name: Grant execute permission for gradlew (if present)
         run: |
           if [ -f ./gradlew ]; then
@@ -44,8 +54,20 @@ jobs:
               -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} \
               -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} --no-daemon
           else
-            echo "gradlew not found. Installing Gradle via apt-get and using system gradle as fallback."
-            sudo apt-get update && sudo apt-get install -y gradle
+            echo "gradlew not found. Downloading Gradle distribution declared in gradle/wrapper/gradle-wrapper.properties"
+            DIST_FILE=gradle.zip
+            # read distribution url from gradle-wrapper.properties (fallback to 8.13 if missing)
+            DIST_URL=$(grep distributionUrl gradle/wrapper/gradle-wrapper.properties | sed -E 's/.*=//') || true
+            if [ -z "$DIST_URL" ]; then
+              DIST_URL="https://services.gradle.org/distributions/gradle-8.13-bin.zip"
+            fi
+            echo "Downloading $DIST_URL"
+            curl -sSfL "$DIST_URL" -o "$DIST_FILE"
+            unzip -q "$DIST_FILE" -d "$HOME/gradle"
+            export GRADLE_HOME=$(find $HOME/gradle -maxdepth 1 -type d -name 'gradle-*' | head -n 1)
+            echo "Using downloaded Gradle at $GRADLE_HOME"
+            export PATH="$GRADLE_HOME/bin:$PATH"
+            gradle --version
             # Run the task using the full project path to avoid 'task not found' errors
             gradle :app:bundleRelease \
               -Pandroid.injected.signing.store.file=app/keystore.jks \
@@ -57,11 +79,21 @@ jobs:
       - name: Decode Service Account JSON
         run: echo "${{ secrets.SERVICE_ACCOUNT_KEY }}" | base64 --decode > service-account-key.json
 
+      - name: Show Gradle version and build outputs
+        run: |
+          if [ -f ./gradlew ]; then
+            ./gradlew --version || true
+          else
+            gradle --version || true
+          fi
+          echo "Contents of app/build/outputs:"
+          ls -R app/build/outputs || true
+
       - name: Upload AAB to Google Play Store
         uses: r0adkll/upload-google-play@v1.0.0
         with:
           service_account_json: service-account-key.json
           package_name: "com.mcortesdev.doomscrollrescuer"
-          aab_file_path: "app/build/release/app-release.aab"
+          aab_file_path: "app/build/outputs/bundle/release/app-release.aab"
           track: "internal"
           release_status: "draft"
