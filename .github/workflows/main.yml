@@ -15,6 +15,7 @@ jobs:
         uses: actions/setup-java@v4  # Set up Java Development Kit (JDK) version 11
         with:
           java-version: '11'  # Specify the JDK version to use
+          distribution: 'temurin'
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew  # Make the Gradle wrapper script executable
