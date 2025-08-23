@@ -73,8 +73,7 @@ jobs:
       - name: Upload AAB to Google Play (internal)
         uses: r0adkll/upload-google-play@v1.0.0
         with:
-          service_account_json: service-account-key.json
-          package_name: "com.mcortesdev.doomscrollrescuer"
-          aab_file_path: "app/build/outputs/bundle/release/app-release.aab"
+          serviceAccountJson: service-account-key.json
+          packageName: "com.mcortesdev.doomscrollrescuer"
+          releaseFile: "app/build/outputs/bundle/release/app-release.aab"
           track: "internal"
-          release_status: "draft"
