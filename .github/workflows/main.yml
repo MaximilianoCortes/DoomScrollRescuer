@@ -6,6 +6,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_SDK_ROOT: ${{ runner.temp }}/android-sdk
 
     steps:
       - name: Checkout code
@@ -16,6 +18,24 @@ jobs:
         with:
           java-version: '11'
           distribution: 'temurin'
+
+      - name: Install Android SDK commandline tools and platform
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y unzip wget lib32stdc++6 lib32z1
+          mkdir -p "$ANDROID_SDK_ROOT"
+          cd "$HOME"
+          CLI_ZIP=cmdline-tools.zip
+          # download latest command line tools (version may change)
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip -O "$CLI_ZIP"
+          unzip -q "$CLI_ZIP" -d cmdline-tools-temp
+          mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools/latest"
+          mv cmdline-tools-temp/cmdline-tools/* "$ANDROID_SDK_ROOT/cmdline-tools/latest/"
+          export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$PATH"
+          yes | sdkmanager --sdk_root="$ANDROID_SDK_ROOT" --licenses || true
+          sdkmanager --sdk_root="$ANDROID_SDK_ROOT" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          echo "Android SDK installed at $ANDROID_SDK_ROOT"
 
       - name: Cache Gradle
         uses: actions/cache@v4
@@ -48,11 +68,11 @@ jobs:
         run: |
           if [ -f ./gradlew ]; then
             echo "Using project gradlew"
-            ./gradlew bundleRelease \
+            bash -lc "set -o pipefail; ./gradlew :app:bundleRelease \
               -Pandroid.injected.signing.store.file=app/keystore.jks \
               -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} \
               -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} \
-              -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} --no-daemon
+              -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} --no-daemon --info --stacktrace --warning-mode all 2>&1 | tee gradle.log; exit \${PIPESTATUS[0]}"
           else
             echo "gradlew not found. Downloading Gradle distribution declared in gradle/wrapper/gradle-wrapper.properties"
             DIST_FILE=gradle.zip
@@ -70,11 +90,11 @@ jobs:
             export PATH="$GRADLE_HOME/bin:$PATH"
             gradle --version
             # Run the task using the full project path to avoid 'task not found' errors
-            gradle :app:bundleRelease \
+            bash -lc "set -o pipefail; gradle :app:bundleRelease \
               -Pandroid.injected.signing.store.file=app/keystore.jks \
               -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} \
               -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} \
-              -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} --no-daemon
+              -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} --no-daemon --info --stacktrace --warning-mode all 2>&1 | tee gradle.log; exit \${PIPESTATUS[0]}"
           fi
 
       - name: Decode Service Account JSON
@@ -89,6 +109,13 @@ jobs:
           fi
           echo "Contents of app/build/outputs:"
           ls -R app/build/outputs || true
+
+      - name: Upload Gradle log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-log
+          path: gradle.log
 
       - name: Upload AAB to Google Play Store
         uses: r0adkll/upload-google-play@v1.0.0
