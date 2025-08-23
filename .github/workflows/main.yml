@@ -19,19 +19,18 @@ jobs:
           distribution: 'temurin'
           java-version: '11'
 
-      - name: Install minimal Android SDK (cmdline-tools, platform-tools, platform, build-tools)
+      - name: Use runner's preinstalled Android SDK and accept licenses
         run: |
-          sudo apt-get update
-          sudo apt-get install -y unzip wget lib32stdc++6 lib32z1
-          mkdir -p "$ANDROID_SDK_ROOT"
-          cd "$HOME"
-          wget -q https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip -O cmdline-tools.zip
-          unzip -q cmdline-tools.zip -d cmdline-tools-temp
-          mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools/latest"
-          mv cmdline-tools-temp/cmdline-tools/* "$ANDROID_SDK_ROOT/cmdline-tools/latest/"
-          export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$PATH"
-          yes | sdkmanager --sdk_root="$ANDROID_SDK_ROOT" --licenses || true
-          sdkmanager --sdk_root="$ANDROID_SDK_ROOT" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          # Use the GitHub-hosted runner's Android SDK to avoid manual cmdline-tools extraction
+          echo "Using preinstalled Android SDK at /usr/local/lib/android/sdk"
+          export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
+          export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$ANDROID_SDK_ROOT/platform-tools:$PATH"
+          # Try to accept licenses if sdkmanager is available; do not fail if not present
+          if command -v sdkmanager >/dev/null 2>&1; then
+            yes | sdkmanager --licenses || true
+          else
+            echo "sdkmanager not found on runner; proceeding and hoping required SDK components are present"
+          fi
 
       - name: Make scripts executable
         run: |
