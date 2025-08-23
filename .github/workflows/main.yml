@@ -95,4 +95,5 @@ jobs:
           packageName: "com.mcortesdev.doomscrollrescuer"
           releaseFiles: |
             app/build/outputs/bundle/release/app-release.aab
+          status: draft
           track: "internal"
