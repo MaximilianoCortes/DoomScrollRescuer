@@ -45,6 +45,6 @@ jobs:
         with:
           service_account_json: service-account-key.json
           package_name: "com.mcortesdev.doomscrollrescuer"
-          aab_file_path: "app/build/outputs/bundle/release/app-release.bundle"
+          aab_file_path: "app/build/release/DoomscrollRelease.aab"
           track: "internal"
           release_status: "draft"
