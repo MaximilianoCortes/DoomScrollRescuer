@@ -43,8 +43,29 @@ jobs:
       - name: Decode keystore
         run: echo "${{ secrets.APP_KEYSTORE }}" | base64 --decode > app/keystore.jks
 
-      - name: Build release AAB
-        run: ./gradlew :app:bundleRelease -Pandroid.injected.signing.store.file=app/keystore.jks -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} --no-daemon
+      - name: Build release AAB (use gradlew if present, otherwise download Gradle)
+        run: |
+          if [ -f ./gradlew ]; then
+            echo "Using project gradlew"
+            chmod +x ./gradlew
+            ./gradlew :app:bundleRelease -Pandroid.injected.signing.store.file=app/keystore.jks -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} --no-daemon
+          else
+            echo "gradlew not found. Will download Gradle distribution declared in gradle/wrapper/gradle-wrapper.properties"
+            DIST_FILE=gradle.zip
+            DIST_URL=$(grep distributionUrl gradle/wrapper/gradle-wrapper.properties | sed -E 's/.*=//' | tr -d '\\') || true
+            if [ -z "$DIST_URL" ]; then
+              DIST_URL="https://services.gradle.org/distributions/gradle-8.13-bin.zip"
+            fi
+            echo "Downloading $DIST_URL"
+            curl -sSfL "$DIST_URL" -o "$DIST_FILE"
+            unzip -q "$DIST_FILE" -d "$HOME/gradle"
+            export GRADLE_HOME=$(find $HOME/gradle -maxdepth 1 -type d -name 'gradle-*' | head -n 1)
+            export GRADLE_CMD="$GRADLE_HOME/bin/gradle"
+            echo "Using Gradle at $GRADLE_CMD"
+            "$GRADLE_CMD" --version
+            # Run gradle pointing explicitly to the workspace so the project (app) is found
+            "$GRADLE_CMD" -p "$GITHUB_WORKSPACE" :app:bundleRelease -Pandroid.injected.signing.store.file=app/keystore.jks -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} --no-daemon
+          fi
 
       - name: Decode service account
         run: echo "${{ secrets.SERVICE_ACCOUNT_KEY }}" | base64 --decode > service-account-key.json
