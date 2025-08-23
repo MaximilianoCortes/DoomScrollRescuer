@@ -41,14 +41,14 @@ jobs:
         run: ./increment_version.sh
 
       - name: Decode keystore
-        run: echo "${{ secrets.APP_KEYSTORE }}" | base64 --decode > app/keystore.jks
+        run: echo "${{ secrets.APP_KEYSTORE }}" | base64 --decode > "$GITHUB_WORKSPACE/keystore.jks"
 
       - name: Build release AAB (use gradlew if present, otherwise download Gradle)
         run: |
           if [ -f ./gradlew ]; then
             echo "Using project gradlew"
             chmod +x ./gradlew
-            ./gradlew :app:bundleRelease -Pandroid.injected.signing.store.file=app/keystore.jks -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} --no-daemon
+            ./gradlew :app:bundleRelease -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/keystore.jks -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} --no-daemon
           else
             echo "gradlew not found. Will download Gradle distribution declared in gradle/wrapper/gradle-wrapper.properties"
             DIST_FILE=gradle.zip
@@ -64,7 +64,7 @@ jobs:
             echo "Using Gradle at $GRADLE_CMD"
             "$GRADLE_CMD" --version
             # Run gradle pointing explicitly to the workspace so the project (app) is found
-            "$GRADLE_CMD" -p "$GITHUB_WORKSPACE" :app:bundleRelease -Pandroid.injected.signing.store.file=app/keystore.jks -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} --no-daemon
+            "$GRADLE_CMD" -p "$GITHUB_WORKSPACE" :app:bundleRelease -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/keystore.jks -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} --no-daemon
           fi
 
       - name: Decode service account
