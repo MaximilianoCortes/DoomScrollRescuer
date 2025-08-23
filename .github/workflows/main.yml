@@ -17,8 +17,13 @@ jobs:
           java-version: '11'
           distribution: 'temurin'
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      - name: Grant execute permission for gradlew (if present)
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+          else
+            echo "No gradlew in repo root, will use system Gradle as fallback."
+          fi
 
       - name: Grant execute permission for increment_version script
         run: chmod +x increment_version.sh
@@ -31,11 +36,22 @@ jobs:
 
       - name: Build release AAB with signing
         run: |
-          ./gradlew bundleRelease \
-            -Pandroid.injected.signing.store.file=app/keystore.jks \
-            -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} \
-            -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} \
-            -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }}
+          if [ -f ./gradlew ]; then
+            echo "Using project gradlew"
+            ./gradlew bundleRelease \
+              -Pandroid.injected.signing.store.file=app/keystore.jks \
+              -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} \
+              -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} \
+              -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} --no-daemon
+          else
+            echo "gradlew not found. Installing Gradle via apt-get and using system gradle as fallback."
+            sudo apt-get update && sudo apt-get install -y gradle
+            gradle -p app bundleRelease \
+              -Pandroid.injected.signing.store.file=app/keystore.jks \
+              -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} \
+              -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} \
+              -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} --no-daemon
+          fi
 
       - name: Decode Service Account JSON
         run: echo "${{ secrets.SERVICE_ACCOUNT_KEY }}" | base64 --decode > service-account-key.json
